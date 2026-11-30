@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Jam</title>
+<style>
+  :root {
+    --ink: #153a28;
+    --paper: #f7f1df;
+    --panel: #fffaf0;
+    --yellow: #f2c94c;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { min-height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font-family: "Trebuchet MS", "Avenir Next", ui-rounded, system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(96, 191, 107, 0.38), transparent 38%),
+      radial-gradient(circle at 90% 10%, rgba(61, 153, 210, 0.22), transparent 35%),
+      linear-gradient(160deg, #1b4f36 0%, #123123 55%, #081a12 100%);
+    color: var(--ink);
+  }
+
+  [hidden] { display: none !important; }
+
+  .game-shell {
+    width: min(96vw, 880px);
+    padding: 18px;
+    border: 4px solid var(--ink);
+    border-radius: 24px;
+    background: var(--paper);
+    box-shadow: 9px 9px 0 rgba(3, 20, 11, 0.85), 0 30px 70px rgba(0, 0, 0, 0.35);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 3.1rem);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+
+  .subtitle {
+    margin: 8px 0 0;
+    color: #4b6b57;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+  }
+
+  .timer-box {
+    min-width: 106px;
+    padding: 6px 14px 7px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: #efe5ca;
+    text-align: center;
+  }
+
+  .timer-box span {
+    display: block;
+    font-size: 0.65rem;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #5a715f;
+  }
+
+  .timer-box strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 1.45rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font: inherit;
+    font-weight: 800;
+    color: #352706;
+    background: var(--yellow);
+    box-shadow: 0 5px 0 #b08112;
+    cursor: pointer;
+    transition: transform 80ms ease, box-shadow 80ms ease, filter 80ms ease;
+  }
+
+  button:hover { filter: brightness(1.05); }
+
+  button:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #b08112;
+  }
+
+  button:focus-visible {
+    outline: 3px solid #2e7d50;
+    outline-offset: 3px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 14px 0 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: #f8f2df;
+    font-size: 0.93rem;
+    font-weight: 700;
+  }
+
+  .controls span { display: inline-flex; align-items: center; gap: 6px; }
+
+  kbd {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: #fff8e8;
+    color: var(--ink);
+    border-bottom: 2px solid #c7bda6;
+    font-family: inherit;
+    font-size: 0.86em;
+    font-weight: 800;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    overflow: hidden;
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    background: #64b95f;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.13);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  canvas:focus { outline: none; }
+  canvas:focus-visible { outline: 4px solid #ffd76a; outline-offset: -7px; }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+    background: rgba(5, 26, 16, 0.62);
+  }
+
+  .overlay[hidden] { display: none; }
+
+  .overlay-card {
+    width: min(100%, 390px);
+    padding: 26px 24px 24px;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    background: var(--panel);
+    text-align: center;
+    box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.34);
+  }
+
+  .overlay-card h2 {
+    margin: 0 0 8px;
+    font-size: clamp(1.5rem, 4vw, 2.05rem);
+    line-height: 1.1;
+  }
+
+  .overlay-card p {
+    margin: 0 0 18px;
+    color: #456351;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .sound-menu {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+    background: rgba(5, 26, 16, 0.7);
+  }
+
+  .sound-menu[hidden] { display: none; }
+
+  .sound-card {
+    width: min(100%, 370px);
+    padding: 24px;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    background: var(--panel);
+    text-align: center;
+    box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.34);
+  }
+
+  .sound-card h2 {
+    margin: 0 0 8px;
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    line-height: 1.1;
+  }
+
+  .sound-status {
+    margin: 0 0 18px;
+    color: #456351;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .sound-actions {
+    display: grid;
+    gap: 10px;
+  }
+
+  .sound-actions button { width: 100%; }
+
+  .sound-actions button[hidden] { display: none; }
+
+  .sound-actions .secondary {
+    background: #efe5ca;
+    color: var(--ink);
+    box-shadow: 0 5px 0 #9c8f6a;
+  }
+
+  .sound-actions .secondary:active { box-shadow: 0 1px 0 #9c8f6a; }
+
+  .home {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    padding: 26px;
+    background:
+      radial-gradient(circle at 18% 10%, rgba(242, 201, 76, 0.32), transparent 44%),
+      radial-gradient(circle at 86% 90%, rgba(60, 160, 210, 0.28), transparent 46%),
+      linear-gradient(160deg, #12402b 0%, #0a2318 100%);
+  }
+
+  .home[hidden] { display: none; }
+
+  .home-card {
+    width: min(100%, 470px);
+    text-align: center;
+    color: #f8f2df;
+  }
+
+  .home-kicker {
+    margin: 0 0 8px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--yellow);
+  }
+
+  .home-title {
+    margin: 0;
+    font-size: clamp(2.8rem, 9vw, 4.6rem);
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    color: #fffaf0;
+    text-shadow: 0 6px 0 rgba(3, 20, 11, 0.7);
+  }
+
+  .home-copy {
+    max-width: 36ch;
+    margin: 14px auto 24px;
+    color: #d7e6d6;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .home-actions button { min-width: 142px; }
+
+  .home .secondary,
+  .menu-button {
+    background: #efe5ca;
+    color: var(--ink);
+    box-shadow: 0 5px 0 #9c8f6a;
+  }
+
+  .home .secondary:active,
+  .menu-button:active { box-shadow: 0 1px 0 #9c8f6a; }
+
+  .level-select {
+    margin-top: 22px;
+    padding: 16px;
+    border: 2px solid rgba(255, 250, 240, 0.28);
+    border-radius: 16px;
+    background: rgba(255, 250, 240, 0.08);
+  }
+
+  .level-select-title {
+    margin: 0 0 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--yellow);
+  }
+
+  .level-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .level-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 2px solid rgba(255, 250, 240, 0.22);
+    border-radius: 11px;
+    background: rgba(255, 250, 240, 0.1);
+    color: #fffaf0;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    text-align: left;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .level-button:hover { background: rgba(242, 201, 76, 0.22); }
+
+  .level-button:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .level-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--yellow);
+    color: #352706;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .level-name { line-height: 1.15; }
+
+  .credits-panel {
+    margin-top: 16px;
+    padding: 16px;
+    border: 2px solid rgba(255, 250, 240, 0.28);
+    border-radius: 16px;
+    background: rgba(255, 250, 240, 0.08);
+    text-align: left;
+  }
+
+  .credits-title {
+    margin: 0 0 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--yellow);
+  }
+
+  .credits-line {
+    margin: 0 0 10px;
+    color: #d7e6d6;
+    font-size: 0.83rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .credits-line strong { color: #fffaf0; }
+
+  .credits-note {
+    margin: 0;
+    color: #a9c4ad;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .status {
+    min-height: 1.5em;
+    margin: 12px 2px 0;
+    color: #4b6b57;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .status.win { color: #1e713e; }
+  .status.lose { color: #a33535; }
+
+  @media (max-width: 620px) {
+    body { padding: 10px; align-items: flex-start; }
+    .game-shell { padding: 13px; border-width: 3px; border-radius: 18px; box-shadow: 5px 5px 0 rgba(3,20,11,.85); }
+    .stats { width: 100%; justify-content: space-between; }
+    .controls { font-size: 0.82rem; gap: 6px 14px; }
+    .overlay-card { padding: 20px 16px; }
+    .sound-card { padding: 20px 16px; }
+    .home { padding: 16px; align-items: flex-start; overflow-y: auto; }
+    .home-title { font-size: clamp(2.3rem, 12vw, 3.2rem); }
+    .home-copy { margin-bottom: 18px; font-size: 0.9rem; }
+    .home-actions button { min-width: 120px; }
+    .level-buttons { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="game-shell">
+  <header class="topbar">
+    <div>
+      <h1>Traffic Jam</h1>
+      <p class="subtitle" id="subtitle">6 levels of roads, rivers, and hungry hawks.</p>
+    </div>
+    <div class="stats">
+      <div class="timer-box" aria-label="Elapsed time">
+        <span>Time</span>
+        <strong id="timer">0.0s</strong>
+      </div>
+      <button id="menu" type="button" class="menu-button">Menu</button>
+      <button id="sound" type="button" class="menu-button" aria-haspopup="dialog" aria-expanded="false">Sound</button>
+      <button id="restart" type="button">Restart</button>
+      <div class="timer-box" aria-label="Coin balance">
+        <span>Coins</span>
+        <strong id="coins">0</strong>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls" aria-label="Game controls">
+    <span><kbd>Arrow keys</kbd> or <kbd>WASD</kbd> to hop</span>
+    <span>Ride the moving lily pads</span>
+    <span>Avoid cars and water</span>
+    <span>Keep moving or the hawk will swoop</span>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="game" width="800" height="600" tabindex="0"
+      aria-label="Traffic Jam game with six levels. Guide the frog across roads, ride moving lily pads, and reach the pond. Use arrow keys or WASD.">
+      Your browser does not support the canvas element.
+    </canvas>
+    <section id="home" class="home" aria-label="Main menu">
+      <div class="home-card">
+        <p class="home-kicker">Six levels · one fearless frog</p>
+        <h2 class="home-title">Traffic Jam</h2>
+        <p class="home-copy">Dodge traffic, ride the lily pads, and keep hopping before the hawk swoops.</p>
+        <div class="home-actions">
+          <button id="home-start" type="button">Start</button>
+          <button id="home-levels" type="button" class="secondary">Level Select</button>
+          <button id="home-skins" type="button" class="secondary">Skins</button>
+          <button id="home-credits" type="button" class="secondary">Credits</button>
+        </div>
+        <div id="level-select" class="level-select" hidden>
+          <p class="level-select-title">Choose a level</p>
+          <div id="level-buttons" class="level-buttons"></div>
+        </div>
+        <div id="skin-panel" class="credits-panel" role="region" aria-label="Skins" hidden>
+          <p class="credits-title">Skins</p>
+          <p class="credits-line">Your coins: <strong id="skin-coins">0</strong>. Collect coins in levels to unlock more skins.</p>
+          <div id="skin-buttons" class="level-buttons"></div>
+        </div>
+        <div id="credits-panel" class="credits-panel" role="region" aria-label="Credits" hidden>
+          <p class="credits-title">Credits</p>
+          <p class="credits-line"><strong>Music (public domain):</strong></p>
+          <p class="credits-line"><strong>Title screen:</strong> “The Charleston” by James P. Johnson &amp; Cecil Mack (1923).</p>
+          <p class="credits-line"><strong>Level 1:</strong> “Entry of the Gladiators, Op. 68” by Julius Fučík (1897).</p>
+          <p class="credits-line"><strong>Level 2:</strong> “The Entertainer” by Scott Joplin (1902).</p>
+          <p class="credits-line"><strong>Level 3:</strong> “Maple Leaf Rag” by Scott Joplin (1899).</p>
+          <p class="credits-line"><strong>Level 4:</strong> “Oh! Susanna” by Stephen Foster (1848).</p>
+          <p class="credits-line"><strong>Level 5:</strong> “Camptown Races” by Stephen Foster (1850).</p>
+          <p class="credits-line"><strong>Level 6:</strong> “Yankee Doodle” (traditional, 18th century).</p>
+          <p class="credits-line"><strong>Arrangements:</strong> Synthesised with the Web Audio API.</p>
+          <p class="credits-line"><strong>Sound effects:</strong> Original hop and hawk-screech sounds synthesised with the Web Audio API.</p>
+          <p class="credits-note">All music is in the public domain. No recorded audio files are used.</p>
+        </div>
+      </div>
+    </section>
+    <div id="overlay" class="overlay" role="status" aria-live="assertive" aria-hidden="true" hidden>
+      <div class="overlay-card">
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-message"></p>
+        <button id="overlay-action" type="button">Restart</button>
+      </div>
+    </div>
+    <div id="sound-menu" class="sound-menu" role="dialog" aria-modal="true" aria-labelledby="sound-title" aria-describedby="sound-status" hidden>
+      <div class="sound-card">
+        <h2 id="sound-title">Sound settings</h2>
+        <p id="sound-status" class="sound-status" aria-live="polite">All sound is on.</p>
+        <div class="sound-actions">
+          <button id="sound-all" type="button">Turn all sound off</button>
+          <button id="sound-music" type="button" class="secondary">Turn music only off</button>
+          <button id="sound-close" type="button" class="secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p id="status" class="status" role="status" aria-live="polite">
+    Press Start to play, or choose a level.
+  </p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const timerEl = document.getElementById('timer');
+  const subtitleEl = document.getElementById('subtitle');
+  const statusEl = document.getElementById('status');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayMessage = document.getElementById('overlay-message');
+  const restartButton = document.getElementById('restart');
+  const overlayActionButton = document.getElementById('overlay-action');
+  const homeScreen = document.getElementById('home');
+  const homeStartButton = document.getElementById('home-start');
+  const homeLevelsButton = document.getElementById('home-levels');
+  const levelSelect = document.getElementById('level-select');
+  const levelButtons = document.getElementById('level-buttons');
+  const homeCreditsButton = document.getElementById('home-credits');
+  const creditsPanel = document.getElementById('credits-panel');
+  const coinsEl = document.getElementById('coins');
+  const homeSkinsButton = document.getElementById('home-skins');
+  const skinPanel = document.getElementById('skin-panel');
+  const skinButtons = document.getElementById('skin-buttons');
+  const skinCoinsEl = document.getElementById('skin-coins');
+  const menuButton = document.getElementById('menu');
+  const soundButton = document.getElementById('sound');
+  const soundMenu = document.getElementById('sound-menu');
+  const soundStatus = document.getElementById('sound-status');
+  const soundAllButton = document.getElementById('sound-all');
+  const soundMusicButton = document.getElementById('sound-music');
+  const soundCloseButton = document.getElementById('sound-close');
+
+  const WIDTH = canvas.width;
+  const HEIGHT = canvas.height;
+  const POND_HEIGHT = 100;
+  const ROAD_TOP = 100;
+  const ROAD_BOTTOM = 500;
+  const LANE_HEIGHT = 80;
+  const START_Y = 540;
+  const HOP_X = 50;
+  const HOP_Y = 80;
+  const FROG_HIT_SIZE = 28;
+  const CAR_HEIGHT = 42;
+  const ROW_CENTERS = [140, 220, 300, 380, 460];
+  const HAWK_WARNING_TIME = 1.0;
+  const HAWK_DIVE_TIME = 0.65;
+  const HAWK_RETREAT_TIME = 0.9;
+
+  function roadRow(centerY, speed, dir, count, offset, width, color) {
+    return { type: 'road', centerY, speed, dir, count, offset, width, color };
+  }
+
+  function pad(x, width, speed, dir) {
+    return { x, width, speed, dir };
+  }
+
+  function waterRow(centerY, range, platforms) {
+    return { type: 'water', centerY, range, platforms };
+  }
+
+  const LEVELS = [
+    {
+      name: 'Rush Hour',
+      blurb: 'five busy roads. Find the gaps.',
+      hawkDelay: 4.5,
+      rows: [
+        roadRow(140, 110, 1, 3, 40, 122, '#e25555'),
+        roadRow(220, 150, -1, 4, 120, 104, '#e9a53b'),
+        roadRow(300, 95, 1, 3, 210, 140, '#4c86d8'),
+        roadRow(380, 165, -1, 3, 40, 112, '#936ad8'),
+        roadRow(460, 125, 1, 4, 50, 100, '#dd5d9e')
+      ]
+    },
+    {
+      name: 'Slippery Crossing',
+      blurb: 'one lily-pad river above faster traffic.',
+      hawkDelay: 4,
+      rows: [
+        waterRow(140, [20, 780], [
+          pad(120, 140, 55, 1),
+          pad(400, 125, 70, -1),
+          pad(680, 135, 45, 1)
+        ]),
+        roadRow(220, 170, 1, 4, 120, 104, '#ef5a5a'),
+        roadRow(300, 125, -1, 4, 210, 124, '#4f8fe8'),
+        roadRow(380, 185, 1, 4, 40, 110, '#a06ee8'),
+        roadRow(460, 145, 1, 4, 50, 100, '#e66ba5')
+      ]
+    },
+    {
+      name: 'River Run',
+      blurb: 'two rivers and two roads, with quicker cars.',
+      hawkDelay: 3.5,
+      rows: [
+        roadRow(140, 190, -1, 4, 60, 110, '#e25555'),
+        waterRow(220, [20, 780], [
+          pad(140, 115, 75, 1),
+          pad(390, 100, 60, -1),
+          pad(660, 120, 90, 1)
+        ]),
+        roadRow(300, 155, 1, 4, 210, 124, '#4c86d8'),
+        waterRow(380, [20, 780], [
+          pad(110, 110, 85, 1),
+          pad(400, 125, 65, -1),
+          pad(670, 95, 100, 1)
+        ]),
+        roadRow(460, 150, 1, 4, 50, 100, '#dd5d9e')
+      ]
+    },
+    {
+      name: 'Broken Bridge',
+      blurb: 'three moving rivers and quicker traffic.',
+      hawkDelay: 3,
+      rows: [
+        waterRow(140, [20, 780], [
+          pad(120, 120, 80, 1),
+          pad(400, 110, 100, -1),
+          pad(680, 125, 65, 1)
+        ]),
+        roadRow(220, 180, -1, 4, 120, 104, '#ef5a5a'),
+        waterRow(300, [20, 780], [
+          pad(110, 105, 95, 1),
+          pad(400, 120, 75, -1),
+          pad(690, 100, 110, 1)
+        ]),
+        roadRow(380, 195, 1, 4, 40, 112, '#a06ee8'),
+        waterRow(460, [20, 780], [
+          pad(120, 110, 70, -1),
+          pad(400, 150, 90, 1),
+          pad(680, 110, 100, -1)
+        ])
+      ]
+    },
+    {
+      name: 'Hawk Alley',
+      blurb: 'fast pads, tight gaps, and a short hawk fuse.',
+      hawkDelay: 2.5,
+      rows: [
+        roadRow(140, 200, 1, 4, 60, 110, '#e25555'),
+        waterRow(220, [20, 780], [
+          pad(130, 100, 105, 1),
+          pad(400, 112, 85, -1),
+          pad(660, 90, 120, 1)
+        ]),
+        waterRow(300, [20, 780], [
+          pad(100, 95, 120, -1),
+          pad(370, 108, 95, 1),
+          pad(650, 100, 110, -1)
+        ]),
+        roadRow(380, 210, -1, 4, 40, 112, '#936ad8'),
+        waterRow(460, [20, 780], [
+          pad(110, 100, 90, -1),
+          pad(400, 140, 110, 1),
+          pad(670, 100, 115, -1)
+        ])
+      ]
+    },
+    {
+      name: 'Final Frenzy',
+      blurb: 'four rivers and the fastest cars. Keep hopping.',
+      hawkDelay: 2,
+      rows: [
+        waterRow(140, [20, 780], [
+          pad(110, 110, 115, 1),
+          pad(390, 92, 95, -1),
+          pad(680, 100, 130, 1)
+        ]),
+        waterRow(220, [20, 780], [
+          pad(100, 95, 125, 1),
+          pad(380, 108, 105, -1),
+          pad(650, 88, 140, 1)
+        ]),
+        roadRow(300, 220, 1, 4, 210, 125, '#4c86d8'),
+        waterRow(380, [20, 780], [
+          pad(110, 92, 135, 1),
+          pad(390, 106, 110, -1),
+          pad(670, 95, 150, 1)
+        ]),
+        waterRow(460, [20, 780], [
+          pad(120, 96, 100, -1),
+          pad(400, 130, 120, 1),
+          pad(680, 90, 125, -1)
+        ])
+      ]
+    }
+  ];
+
+  const MUSIC_TICKS_PER_BEAT = 480;
+  const MUSIC_TRACKS = {
+    charleston: {
+      title: 'The Charleston',
+      credit: 'James P. Johnson & Cecil Mack (1923)',
+      beat: 0.30,
+      loopTicks: 46080,
+      melody: [[0,480,70],[720,1200,70],[1920,480,68],[2400,840,72],[3240,120,70],[3360,480,72],[3840,480,70],[4560,1200,70],[5760,480,64],[6240,840,72],[7080,120,70],[7200,480,72],[7680,480,67],[8400,1440,67],[9840,240,65],[10080,240,67],[10320,480,69],[10800,240,67],[11040,480,65],[11520,2400,70],[14400,480,74],[15360,240,67],[15600,480,67],[16080,720,67],[16800,480,62],[17280,240,70],[17520,480,70],[18000,720,70],[18720,240,67],[18960,240,67],[19200,360,72],[19560,120,74],[19680,360,72],[20040,120,74],[20160,240,70],[20400,480,69],[20880,1680,67],[23070,240,67],[23310,480,67],[23790,720,67],[24510,480,62],[24990,240,70],[25230,480,70],[25710,720,70],[26430,480,67],[27120,240,69],[27360,240,67],[27600,240,66],[27840,240,64],[28080,240,66],[28320,240,67],[28560,1440,69],[30240,360,75],[30600,120,74],[30720,480,75],[31200,480,72],[31680,360,72],[32040,120,74],[32160,480,75],[32640,240,74],[32880,480,70],[33360,1200,70],[34560,480,72],[35040,480,72],[35520,360,69],[35880,120,70],[36000,480,72],[36480,240,70],[36720,480,67],[37200,720,70],[37920,240,69],[38160,240,70],[38400,480,72],[38880,240,72],[39120,240,69],[39360,240,74],[39600,720,74],[40320,240,72],[40560,480,72],[41040,720,74],[41760,240,69],[42000,240,70],[42240,480,72],[42720,480,70],[43200,480,69],[43680,480,67],[44160,240,69],[44400,480,70],[44880,720,72]],
+      bass: [[0,240,43],[1440,240,43],[1920,240,41],[3360,240,46],[3840,240,39],[5280,240,41],[5760,240,42],[6720,240,42],[7680,240,38],[9120,240,37],[9600,240,36],[10560,240,41],[11520,240,46],[12480,240,46],[13440,240,46],[14400,240,38],[15360,240,43],[16320,240,41],[17280,240,40],[18240,240,40],[19200,240,39],[20160,240,38],[21120,240,43],[22080,240,43],[23070,240,43],[24030,240,41],[24990,240,40],[25950,240,40],[26880,240,45],[27840,240,45],[28800,240,42],[29760,240,41],[30720,240,41],[31680,240,41],[32640,240,46],[33600,240,46],[34560,240,45],[35520,240,45],[36480,240,43],[37440,240,43],[38400,240,41],[39360,240,41],[40320,240,41],[41280,240,38],[41760,240,37],[42240,240,36],[43200,240,36],[44160,240,41],[45120,240,45]]
+    },
+    gladiators: {
+      title: 'Entry of the Gladiators, Op. 68',
+      credit: 'Julius Fučík (1897)',
+      beat: 0.32,
+      loopTicks: 30720,
+      melody: [[0,239,84],[480,239,83],[960,119,82],[1200,119,83],[1440,119,82],[1680,119,81],[1920,239,80],[2400,239,79],[2880,479,78],[3360,455,79],[3840,239,81],[4320,239,80],[4800,119,79],[5040,119,80],[5280,119,79],[5520,119,78],[5760,239,77],[6240,239,76],[6720,479,75],[7200,455,76],[7680,227,79],[8160,119,77],[8400,119,77],[8640,479,73],[9120,455,74],[9600,227,79],[10080,119,77],[10320,119,77],[10560,479,73],[11040,455,74],[11520,239,71],[11760,239,72],[12000,239,73],[12240,239,74],[12480,239,75],[12720,239,76],[12960,239,77],[13200,239,78],[13440,239,79],[13680,239,80],[13920,239,81],[14160,227,83],[14400,479,81],[14880,455,79],[15360,239,84],[15840,239,83],[16320,119,82],[16560,119,83],[16800,119,82],[17040,119,81],[17280,239,80],[17760,239,79],[18240,479,78],[18720,455,79],[19200,239,81],[19680,239,80],[20160,119,79],[20400,119,80],[20640,119,79],[20880,119,78],[21120,239,77],[21600,239,76],[22080,479,75],[22560,455,76],[23040,455,75],[23520,119,75],[23760,119,75],[24000,479,78],[24480,455,71],[24960,119,79],[25200,119,81],[25440,119,79],[25680,119,78],[25920,479,76],[26400,455,71],[26880,455,83],[27360,159,83],[27600,159,83],[27840,320,83],[28320,320,83],[28800,119,83],[29040,119,83],[29280,119,83],[29520,119,83],[29760,119,83],[30000,119,83],[30240,320,83]],
+      bass: [[0,455,36],[480,455,52],[960,455,43],[1440,455,52],[1920,455,36],[2400,455,52],[2880,455,43],[3360,455,52],[3840,455,36],[4320,455,52],[4800,455,43],[5280,455,52],[5760,455,36],[6240,455,52],[6720,455,43],[7200,455,52],[7680,455,47],[8160,455,53],[8640,455,43],[9120,455,53],[9600,455,47],[10080,455,53],[10560,455,43],[11040,455,53],[11520,455,50],[12000,455,53],[12480,455,43],[12960,455,53],[13440,455,50],[13920,455,53],[14400,455,43],[14880,455,53],[15360,455,36],[15840,455,52],[16320,455,43],[16800,455,52],[17280,455,36],[17760,455,52],[18240,455,43],[18720,455,52],[19200,455,36],[19680,455,52],[20160,455,43],[20640,455,52],[21120,455,36],[21600,455,52],[22080,455,43],[22560,455,52],[23040,455,47],[23520,455,54],[24000,455,47],[24480,455,54],[24960,455,40],[25440,455,55],[25920,455,40],[26400,455,55],[26880,455,47],[27360,159,47],[27600,159,47],[27840,320,47],[28320,320,47],[28800,119,47],[29040,119,46],[29280,119,45],[29520,119,44],[29760,119,43],[30000,119,42],[30240,159,41],[30480,159,38]]
+    },
+    entertainer: {
+      title: 'The Entertainer',
+      credit: 'Scott Joplin (1902)',
+      beat: 0.32,
+      loopTicks: 30240,
+      melody: [[0,240,79],[240,120,62],[360,120,63],[480,120,64],[600,240,72],[840,120,64],[960,240,72],[1200,120,64],[1320,720,72],[2040,120,84],[2160,120,86],[2280,120,87],[2400,120,88],[2520,120,84],[2640,120,86],[2760,240,88],[3000,120,83],[3120,240,86],[3360,720,84],[4080,120,62],[4200,120,63],[4320,120,64],[4440,240,72],[4680,120,64],[4800,240,72],[5040,120,64],[5160,840,72],[6000,120,81],[6120,120,79],[6240,120,78],[6360,120,81],[6480,120,84],[6600,240,88],[6840,120,86],[6960,120,84],[7080,120,81],[7200,720,86],[7920,120,62],[8040,120,63],[8160,120,64],[8280,240,72],[8520,120,64],[8640,240,72],[8880,120,64],[9000,720,72],[9720,120,84],[9840,120,86],[9960,120,87],[10080,120,88],[10200,120,84],[10320,120,86],[10440,240,88],[10680,120,83],[10800,240,86],[11040,720,84],[11760,120,84],[11880,120,86],[12000,120,88],[12120,120,84],[12240,120,86],[12360,240,88],[12600,120,84],[12720,120,86],[12840,120,84],[12960,120,88],[13080,120,84],[13200,120,86],[13320,240,88],[13560,120,84],[13680,120,86],[13800,120,84],[13920,120,88],[14040,120,84],[14160,120,86],[14280,240,88],[14520,120,83],[14640,240,86],[14880,720,84],[15600,120,62],[15720,120,63],[15840,120,64],[15960,240,72],[16200,120,64],[16320,240,72],[16560,120,64],[16680,720,72],[17400,120,84],[17520,120,86],[17640,120,87],[17760,120,88],[17880,120,84],[18000,120,86],[18120,240,88],[18360,120,83],[18480,240,86],[18720,720,84],[19440,120,62],[19560,120,63],[19680,120,64],[19800,240,72],[20040,120,64],[20160,240,72],[20400,120,64],[20520,840,72],[21360,120,81],[21480,120,79],[21600,120,78],[21720,120,81],[21840,120,84],[21960,240,88],[22200,120,86],[22320,120,84],[22440,120,81],[22560,720,86],[23280,120,62],[23400,120,63],[23520,120,64],[23640,240,72],[23880,120,64],[24000,240,72],[24240,120,64],[24360,720,72],[25080,120,84],[25200,120,86],[25320,120,87],[25440,120,88],[25560,120,84],[25680,120,86],[25800,240,88],[26040,120,83],[26160,240,86],[26400,720,84],[27120,120,84],[27240,120,86],[27360,120,88],[27480,120,84],[27600,120,86],[27720,240,88],[27960,120,84],[28080,120,86],[28200,120,84],[28320,120,88],[28440,120,84],[28560,120,86],[28680,240,88],[28920,120,84],[29040,120,86],[29160,120,84],[29280,120,88],[29400,120,84],[29520,120,86],[29640,240,88],[29880,120,83],[30000,240,86]],
+      bass: [[0,240,31],[240,240,55],[480,240,48],[720,240,52],[960,240,43],[1200,240,55],[1440,240,41],[1680,240,57],[1920,240,40],[2160,240,55],[2400,240,43],[2640,240,52],[2880,240,43],[3120,240,53],[3360,240,48],[3600,240,52],[3840,240,52],[4080,240,55],[4320,240,48],[4560,240,52],[4800,240,43],[5040,240,55],[5280,240,41],[5520,240,57],[5760,240,40],[6000,240,39],[6240,240,38],[6480,240,50],[6720,240,50],[6960,240,54],[7200,240,55],[7440,240,43],[7680,240,45],[7920,240,47],[8160,240,48],[8400,240,52],[8640,240,43],[8880,240,55],[9120,240,41],[9360,240,57],[9600,240,40],[9840,240,55],[10080,240,43],[10320,240,52],[10560,240,43],[10800,240,53],[11040,240,48],[11280,240,52],[11520,240,55],[12000,240,48],[12240,240,55],[12480,240,46],[12720,240,55],[12960,240,45],[13200,240,57],[13440,240,44],[13680,240,56],[13920,240,43],[14160,240,55],[14400,240,43],[14640,240,55],[14880,240,48],[15120,240,43],[15360,240,45],[15600,240,47],[15840,240,48],[16080,240,52],[16320,240,43],[16560,240,55],[16800,240,41],[17040,240,57],[17280,240,40],[17520,240,55],[17760,240,43],[18000,240,52],[18240,240,43],[18480,240,53],[18720,240,48],[18960,240,52],[19200,240,52],[19440,240,55],[19680,240,48],[19920,240,52],[20160,240,43],[20400,240,55],[20640,240,41],[20880,240,57],[21120,240,40],[21360,240,39],[21600,240,38],[21840,240,50],[22080,240,50],[22320,240,54],[22560,240,55],[22800,240,43],[23040,240,45],[23280,240,47],[23520,240,48],[23760,240,52],[24000,240,43],[24240,240,55],[24480,240,41],[24720,240,57],[24960,240,40],[25200,240,55],[25440,240,43],[25680,240,52],[25920,240,43],[26160,240,53],[26400,240,48],[26640,240,52],[26880,240,55],[27360,240,48],[27600,240,55],[27840,240,46],[28080,240,55],[28320,240,45],[28560,240,57],[28800,240,44],[29040,240,56],[29280,240,43],[29520,240,55],[29760,240,43],[30000,240,55]]
+    },
+    maple: {
+      title: 'Maple Leaf Rag',
+      credit: 'Scott Joplin (1899)',
+      beat: 0.30,
+      loopTicks: 30720,
+      melody: [[360,120,68],[480,120,75],[600,120,68],[720,120,72],[840,240,75],[1080,120,67],[1200,120,75],[1320,120,67],[1440,120,70],[1560,600,75],[2280,120,68],[2400,120,75],[2520,120,68],[2640,120,72],[2760,240,75],[3000,120,67],[3120,120,75],[3240,120,67],[3360,120,70],[3480,360,75],[3960,120,75],[4200,120,68],[4320,120,71],[4440,120,76],[4680,120,75],[4920,120,75],[5160,120,68],[5280,120,71],[5400,120,76],[5640,120,75],[7080,120,68],[7200,120,71],[7320,120,80],[7560,120,80],[7680,120,83],[7800,120,92],[7920,240,92],[8160,240,92],[8400,240,92],[8640,120,92],[8760,240,92],[9000,120,87],[9120,120,89],[9240,120,84],[9360,120,87],[9480,240,89],[9720,240,80],[9960,120,82],[10080,120,83],[10200,120,80],[10320,120,82],[10440,240,84],[10680,120,80],[10800,120,84],[10920,120,80],[11040,240,82],[11280,240,80],[11640,360,80],[12000,240,80],[12240,240,80],[12480,120,80],[12600,240,80],[12840,120,75],[12960,120,77],[13080,120,72],[13200,120,75],[13320,240,77],[13560,240,68],[13800,120,70],[13920,120,71],[14040,120,68],[14160,120,70],[14280,240,72],[14520,120,68],[14640,120,72],[14760,120,68],[14880,240,70],[15120,240,68],[15720,120,68],[15840,120,75],[15960,120,68],[16080,120,72],[16200,240,75],[16440,120,67],[16560,120,75],[16680,120,67],[16800,120,70],[16920,600,75],[17640,120,68],[17760,120,75],[17880,120,68],[18000,120,72],[18120,240,75],[18360,120,67],[18480,120,75],[18600,120,67],[18720,120,70],[18840,360,75],[19320,120,75],[19560,120,68],[19680,120,71],[19800,120,76],[20040,120,75],[20280,120,75],[20520,120,68],[20640,120,71],[20760,120,76],[21000,120,75],[22440,120,68],[22560,120,71],[22680,120,80],[22920,120,80],[23040,120,83],[23160,120,92],[23280,240,92],[23520,240,92],[23760,240,92],[24000,120,92],[24120,240,92],[24360,120,87],[24480,120,89],[24600,120,84],[24720,120,87],[24840,240,89],[25080,240,80],[25320,120,82],[25440,120,83],[25560,120,80],[25680,120,82],[25800,240,84],[26040,120,80],[26160,120,84],[26280,120,80],[26400,240,82],[26640,240,80],[27000,360,80],[27360,240,80],[27600,240,80],[27840,120,80],[27960,240,80],[28200,120,75],[28320,120,77],[28440,120,72],[28560,120,75],[28680,240,77],[28920,240,68],[29160,120,70],[29280,120,71],[29400,120,68],[29520,120,70],[29640,240,72],[29880,120,68],[30000,120,72],[30120,120,68],[30240,240,70],[30480,240,68]],
+      bass: [[0,240,39],[240,240,44],[480,240,51],[720,240,51],[960,240,45],[1200,240,46],[1440,240,51],[1680,240,51],[1920,240,39],[2160,240,44],[2400,240,51],[2640,240,51],[2880,240,45],[3120,240,46],[3360,240,51],[3600,240,51],[3840,240,39],[4080,480,40],[4560,240,39],[4800,240,39],[5040,480,40],[5520,240,39],[6000,120,32],[6120,120,44],[6240,120,47],[6360,120,56],[6480,120,44],[6600,120,56],[6720,120,59],[6840,120,68],[6960,240,56],[7440,240,68],[7920,240,62],[8160,240,62],[8400,240,62],[8640,240,62],[8880,240,63],[9120,240,63],[9360,240,63],[9600,240,63],[9840,240,64],[10080,240,64],[10320,240,63],[10560,240,63],[10800,240,63],[11040,240,63],[11280,240,68],[11760,240,50],[12000,240,50],[12240,240,50],[12480,240,50],[12720,240,51],[12960,240,51],[13200,240,51],[13440,240,51],[13680,240,52],[13920,240,52],[14160,240,51],[14400,240,51],[14640,240,51],[14880,240,51],[15120,240,56],[15360,240,39],[15600,240,44],[15840,240,51],[16080,240,51],[16320,240,45],[16560,240,46],[16800,240,51],[17040,240,51],[17280,240,39],[17520,240,44],[17760,240,51],[18000,240,51],[18240,240,45],[18480,240,46],[18720,240,51],[18960,240,51],[19200,240,39],[19440,480,40],[19920,240,39],[20160,240,39],[20400,480,40],[20880,240,39],[21360,120,32],[21480,120,44],[21600,120,47],[21720,120,56],[21840,120,44],[21960,120,56],[22080,120,59],[22200,120,68],[22320,240,56],[22800,240,68],[23280,240,62],[23520,240,62],[23760,240,62],[24000,240,62],[24240,240,63],[24480,240,63],[24720,240,63],[24960,240,63],[25200,240,64],[25440,240,64],[25680,240,63],[25920,240,63],[26160,240,63],[26400,240,63],[26640,240,68],[27120,240,50],[27360,240,50],[27600,240,50],[27840,240,50],[28080,240,51],[28320,240,51],[28560,240,51],[28800,240,51],[29040,240,52],[29280,240,52],[29520,240,51],[29760,240,51],[30000,240,51],[30240,240,51],[30480,240,56]]
+    },
+    susanna: {
+      title: 'Oh! Susanna',
+      credit: 'Stephen Foster (1848)',
+      beat: 0.38,
+      loopTicks: 15600,
+      melody: [[0,120,62],[120,120,64],[240,240,66],[480,240,69],[720,360,69],[1080,120,71],[1200,240,69],[1440,240,66],[1680,360,62],[2040,120,64],[2160,240,66],[2400,240,66],[2640,240,64],[2880,240,62],[3120,720,64],[3840,120,62],[3960,120,64],[4080,240,66],[4320,240,69],[4560,360,69],[4920,120,71],[5040,240,69],[5280,240,66],[5520,360,62],[5880,120,64],[6000,240,66],[6240,240,66],[6480,240,64],[6720,240,64],[6960,480,62],[7920,480,67],[8400,480,67],[8880,240,71],[9120,480,71],[9600,240,71],[9840,240,69],[10080,240,69],[10320,240,66],[10560,240,62],[10800,720,64],[11520,120,62],[11640,120,64],[11760,240,66],[12000,240,69],[12240,360,69],[12600,120,71],[12720,240,69],[12960,240,66],[13200,360,62],[13560,120,64],[13680,240,66],[13920,240,66],[14160,240,62],[14400,240,62],[14640,480,62]],
+      bass: [[240,420,38],[720,420,45],[1200,420,38],[1680,420,45],[2160,420,38],[2640,420,45],[3120,420,45],[3600,420,52],[4080,420,38],[4560,420,45],[5040,420,38],[5520,420,45],[6000,420,43],[6480,420,50],[6960,420,38],[7440,420,45],[7920,420,43],[8400,420,50],[8880,420,43],[9360,420,50],[9840,420,38],[10320,420,45],[10800,420,45],[11280,420,52],[11760,420,38],[12240,420,45],[12720,420,38],[13200,420,45],[13680,420,38],[14160,420,45],[14640,420,38],[15120,420,45]]
+    },
+    camptown: {
+      title: 'Camptown Races',
+      credit: 'Stephen Foster (1850)',
+      beat: 0.33,
+      loopTicks: 31200,
+      melody: [[0,480,69],[480,480,69],[960,480,69],[1440,480,66],[1920,480,69],[2400,480,71],[2880,480,69],[3360,960,66],[4320,480,66],[4800,1440,64],[6240,480,66],[6720,480,64],[7680,480,69],[8160,480,69],[8640,480,69],[9120,480,66],[9600,480,69],[10080,480,71],[10560,480,69],[11040,960,66],[12000,960,64],[12960,480,66],[13440,480,64],[13920,1440,62],[15840,720,62],[16560,240,62],[16800,480,66],[17280,480,69],[17760,1920,74],[19680,720,71],[20400,240,71],[20640,480,74],[21120,480,71],[21600,1440,69],[23040,480,66],[23520,480,69],[24000,480,69],[24480,480,66],[24960,480,69],[25440,480,71],[25920,480,69],[26400,960,66],[27360,480,64],[27840,240,66],[28080,240,67],[28320,480,66],[28800,240,64],[29040,240,64],[29280,1440,62]],
+      bass: [[480,420,38],[960,420,45],[1440,420,38],[1920,420,45],[2400,420,38],[2880,420,45],[3360,420,38],[3840,420,45],[4320,420,45],[4800,420,52],[5280,420,45],[5760,420,52],[6240,420,45],[6720,420,52],[7200,420,45],[7680,420,52],[8160,420,38],[8640,420,45],[9120,420,38],[9600,420,45],[10080,420,38],[10560,420,45],[11040,420,38],[11520,420,45],[12000,420,45],[12480,420,52],[12960,420,45],[13440,420,52],[13920,420,38],[14400,420,45],[14880,420,38],[15360,420,45],[15840,420,38],[16320,420,45],[16800,420,38],[17280,420,45],[17760,420,38],[18240,420,45],[18720,420,38],[19200,420,45],[19680,420,43],[20160,420,50],[20640,420,43],[21120,420,50],[21600,420,38],[22080,420,45],[22560,420,38],[23040,420,45],[23520,420,38],[24000,420,45],[24480,420,38],[24960,420,45],[25440,420,38],[25920,420,45],[26400,420,38],[26880,420,45],[27360,420,45],[27840,420,52],[28320,420,45],[28800,420,52],[29280,420,38],[29760,420,45],[30240,420,38],[30720,420,45]]
+    },
+    yankee: {
+      title: 'Yankee Doodle',
+      credit: 'Traditional (18th century)',
+      beat: 0.36,
+      loopTicks: 15600,
+      melody: [[0,240,69],[240,240,69],[480,240,74],[720,240,74],[960,240,74],[1200,240,74],[1440,240,73],[1680,240,71],[1920,240,69],[2160,240,69],[2400,240,74],[2640,240,74],[2880,240,74],[3120,240,74],[3360,240,73],[3600,240,71],[3840,240,69],[4080,240,69],[4320,240,74],[4560,240,74],[4800,240,74],[5040,240,74],[5280,240,78],[5520,240,81],[5760,240,78],[6000,480,76],[6480,480,69],[6960,480,69],[7680,240,76],[7920,240,78],[8160,240,76],[8400,240,78],[8640,240,79],[8880,480,81],[9360,240,78],[9600,240,74],[9840,240,74],[10080,240,71],[10320,240,69],[10560,240,67],[10800,480,66],[11280,240,69],[11520,240,69],[11760,240,71],[12000,240,73],[12240,240,74],[12480,240,71],[12720,240,76],[12960,240,74],[13200,240,73],[13440,240,71],[13680,480,69],[14160,480,74],[14640,960,74]],
+      bass: [[240,420,38],[720,420,45],[1200,420,38],[1680,420,45],[2160,420,38],[2640,420,45],[3120,420,45],[3600,420,52],[4080,420,38],[4560,420,45],[5040,420,38],[5520,420,45],[6000,420,45],[6480,420,52],[6960,420,38],[7440,420,45],[7920,420,38],[8400,420,45],[8880,420,38],[9360,420,45],[9840,420,43],[10320,420,50],[10800,420,38],[11280,420,45],[11760,420,43],[12240,420,50],[12720,420,45],[13200,420,52],[13680,420,38],[14160,420,45],[14640,420,38],[15120,420,45]]
+    },
+  };
+  const LEVEL_MUSIC = ['gladiators', 'entertainer', 'maple', 'susanna', 'camptown', 'yankee'];
+
+  const SKINS = [
+    { id: 'frog', name: 'Frog', icon: '🐸', cost: 0 },
+    { id: 'chicken', name: 'Chicken', icon: '🐔', cost: 5 },
+    { id: 'duck', name: 'Duck', icon: '🦆', cost: 10 },
+    { id: 'cat', name: 'Cat', icon: '🐱', cost: 15 }
+  ];
+
+  const STORAGE_KEYS = {
+    coins: 'trafficJamCoins',
+    unlocked: 'trafficJamUnlockedSkins',
+    skin: 'trafficJamSkin'
+  };
+
+  function readStored(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeStored(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+
+  let coinBalance = readStored(STORAGE_KEYS.coins, 0);
+  let unlockedSkins = readStored(STORAGE_KEYS.unlocked, ['frog']);
+  let selectedSkin = readStored(STORAGE_KEYS.skin, 'frog');
+
+  if (typeof coinBalance !== 'number' || !Number.isFinite(coinBalance) || coinBalance < 0) coinBalance = 0;
+  if (!Array.isArray(unlockedSkins) || !unlockedSkins.includes('frog')) unlockedSkins = ['frog'];
+  if (!SKINS.some(skin => skin.id === selectedSkin) || !unlockedSkins.includes(selectedSkin)) selectedSkin = 'frog';
+
+  function saveProgress() {
+    writeStored(STORAGE_KEYS.coins, coinBalance);
+    writeStored(STORAGE_KEYS.unlocked, unlockedSkins);
+    writeStored(STORAGE_KEYS.skin, selectedSkin);
+  }
+
+  let currentLevelIndex = 0;
+  let currentLevel = LEVELS[0];
+  let state = 'ready';
+  let frog = { x: WIDTH / 2, y: START_Y };
+  let cars = [];
+  let platforms = [];
+  let coins = [];
+  let startTime = 0;
+  let elapsed = 0;
+  let idleTime = 0;
+  let soundPaused = false;
+  let soundPauseStarted = 0;
+  let lastFrameTime = performance.now();
+  const hawk = {
+    phase: 'idle',
+    timer: 0,
+    x: WIDTH - 78,
+    y: 46,
+    startX: 0,
+    startY: 0,
+    targetX: WIDTH / 2,
+    targetY: START_Y
+  };
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function buildLevelObjects() {
+    cars = [];
+    platforms = [];
+
+    currentLevel.rows.forEach((row, rowIndex) => {
+      if (row.type === 'road') {
+        const spacing = WIDTH / row.count;
+        for (let i = 0; i < row.count; i += 1) {
+          cars.push({
+            x: row.offset + i * spacing,
+            y: row.centerY - CAR_HEIGHT / 2,
+            w: row.width,
+            h: CAR_HEIGHT,
+            speed: row.speed,
+            dir: row.dir,
+            color: row.color
+          });
+        }
+      } else if (row.type === 'water') {
+        row.platforms.forEach((padConfig, padIndex) => {
+          const minX = row.range[0] + padConfig.width / 2;
+          const maxX = row.range[1] - padConfig.width / 2;
+          platforms.push({
+            rowIndex,
+            x: clamp(padConfig.x, minX, maxX),
+            y: row.centerY,
+            w: padConfig.width,
+            h: 44,
+            speed: padConfig.speed,
+            dir: padConfig.dir,
+            minX,
+            maxX,
+            dx: 0,
+            flower: padIndex % 2 === 0
+          });
+        });
+      }
+    });
+
+    coins = ROW_CENTERS.map((centerY, index) => ({
+      x: 90 + ((index * 173 + currentLevelIndex * 97) % 620),
+      y: centerY,
+      collected: false
+    }));
+  }
+
+  function getRowIndex(y) {
+    const index = Math.round((y - ROW_CENTERS[0]) / LANE_HEIGHT);
+    if (index < 0 || index >= ROW_CENTERS.length) return -1;
+    return Math.abs(y - ROW_CENTERS[index]) < 1 ? index : -1;
+  }
+
+  function findSupportingPlatform(rowIndex, x) {
+    let best = null;
+
+    for (const platform of platforms) {
+      if (platform.rowIndex !== rowIndex) continue;
+      const half = platform.w / 2 - 8;
+      if (Math.abs(x - platform.x) <= half) {
+        if (!best || Math.abs(x - platform.x) < Math.abs(x - best.x)) {
+          best = platform;
+        }
+      }
+    }
+
+    return best;
+  }
+
+  function resetHawk() {
+    hawk.phase = 'idle';
+    hawk.timer = 0;
+    hawk.x = WIDTH - 78;
+    hawk.y = 46;
+    hawk.startX = hawk.x;
+    hawk.startY = hawk.y;
+    hawk.targetX = frog.x;
+    hawk.targetY = frog.y;
+    idleTime = 0;
+  }
+
+  function loadLevel(index, focusCanvas) {
+    currentLevelIndex = index;
+    currentLevel = LEVELS[index];
+    buildLevelObjects();
+
+    state = 'ready';
+    soundPaused = false;
+    soundMenu.hidden = true;
+    soundButton.setAttribute('aria-expanded', 'false');
+    frog = { x: WIDTH / 2, y: START_Y };
+    elapsed = 0;
+    startTime = 0;
+    lastFrameTime = performance.now();
+    resetHawk();
+
+    timerEl.textContent = '0.0s';
+    subtitleEl.textContent = `Level ${index + 1} of ${LEVELS.length}: ${currentLevel.name} — ${currentLevel.blurb}`;
+    statusEl.textContent = `Level ${index + 1}: ${currentLevel.name}. Press a key to start.`;
+    statusEl.className = 'status';
+
+    overlay.hidden = true;
+    overlay.setAttribute('aria-hidden', 'true');
+    homeScreen.hidden = true;
+    canvas.setAttribute('aria-label', `Traffic Jam level ${index + 1} of ${LEVELS.length}: ${currentLevel.name}. Use arrow keys or WASD to reach the pond.`);
+
+    if (focusCanvas) canvas.focus({ preventScroll: true });
+    draw();
+  }
+
+  function buildLevelButtons() {
+    levelButtons.textContent = '';
+
+    LEVELS.forEach((level, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'level-button';
+      button.setAttribute('aria-label', `Level ${index + 1}: ${level.name}`);
+
+      const number = document.createElement('span');
+      number.className = 'level-number';
+      number.textContent = String(index + 1);
+
+      const name = document.createElement('span');
+      name.className = 'level-name';
+      name.textContent = level.name;
+
+      button.append(number, name);
+      button.addEventListener('click', () => startLevel(index));
+      levelButtons.appendChild(button);
+    });
+  }
+
+  function updateCoinUi() {
+    const value = String(coinBalance);
+    coinsEl.textContent = value;
+    skinCoinsEl.textContent = value;
+  }
+
+  function buildSkinButtons() {
+    skinButtons.textContent = '';
+
+    SKINS.forEach((skin) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'level-button';
+      button.addEventListener('click', () => chooseSkin(skin.id));
+      skinButtons.appendChild(button);
+    });
+
+    updateSkinUi();
+  }
+
+  function updateSkinUi() {
+    updateCoinUi();
+
+    SKINS.forEach((skin, index) => {
+      const button = skinButtons.children[index];
+      if (!button) return;
+
+      const owned = unlockedSkins.includes(skin.id);
+      const equipped = selectedSkin === skin.id;
+      const label = equipped ? 'Equipped' : owned ? 'Equip' : `${skin.cost} coins`;
+
+      button.textContent = '';
+
+      const icon = document.createElement('span');
+      icon.className = 'level-number';
+      icon.textContent = skin.icon;
+
+      const name = document.createElement('span');
+      name.className = 'level-name';
+      name.append(document.createTextNode(skin.name));
+
+      const detail = document.createElement('small');
+      detail.textContent = label;
+      detail.style.display = 'block';
+      detail.style.opacity = '0.8';
+      name.appendChild(detail);
+
+      button.append(icon, name);
+      button.setAttribute('aria-label', `${skin.name}, ${label}`);
+    });
+  }
+
+  function chooseSkin(id) {
+    const skin = SKINS.find(item => item.id === id);
+    if (!skin) return;
+
+    if (!unlockedSkins.includes(id)) {
+      if (coinBalance < skin.cost) {
+        statusEl.textContent = `Need ${skin.cost - coinBalance} more coins to unlock ${skin.name}.`;
+        statusEl.className = 'status lose';
+        return;
+      }
+
+      coinBalance -= skin.cost;
+      unlockedSkins.push(id);
+    }
+
+    selectedSkin = id;
+    saveProgress();
+    updateSkinUi();
+    draw();
+    statusEl.textContent = `${skin.name} equipped.`;
+    statusEl.className = 'status win';
+  }
+
+  function showHome() {
+    state = 'home';
+    soundPaused = false;
+    soundMenu.hidden = true;
+    soundButton.setAttribute('aria-expanded', 'false');
+    homeScreen.hidden = false;
+    levelSelect.hidden = true;
+    creditsPanel.hidden = true;
+    skinPanel.hidden = true;
+    homeLevelsButton.textContent = 'Level Select';
+    homeCreditsButton.textContent = 'Credits';
+    homeSkinsButton.textContent = 'Skins';
+    overlay.hidden = true;
+    overlay.setAttribute('aria-hidden', 'true');
+
+    updateCoinUi();
+    timerEl.textContent = '0.0s';
+    subtitleEl.textContent = `${LEVELS.length} levels of roads, rivers, and hungry hawks.`;
+    statusEl.textContent = 'Press Start to play, choose a level, or click anywhere for music.';
+    statusEl.className = 'status';
+
+    draw();
+
+    if (audioUnlocked) startMusic();
+  }
+
+  function startLevel(index) {
+    loadLevel(index, false);
+    startGame();
+    canvas.focus({ preventScroll: true });
+  }
+
+  function resetGame() {
+    loadLevel(0, true);
+    startMusic();
+  }
+
+  function retryLevel() {
+    loadLevel(currentLevelIndex, true);
+    startMusic();
+  }
+
+  function nextLevel() {
+    if (currentLevelIndex < LEVELS.length - 1) {
+      loadLevel(currentLevelIndex + 1, true);
+    } else {
+      resetGame();
+    }
+    startMusic();
+  }
+
+  function startGame() {
+    if (state !== 'ready') return;
+
+    state = 'playing';
+    startTime = performance.now();
+    elapsed = 0;
+    idleTime = 0;
+    resetHawk();
+    startMusic();
+    statusEl.textContent = 'Go! Reach the pond. Keep moving or the hawk will swoop.';
+  }
+
+  function playingStatus() {
+    return `Level ${currentLevelIndex + 1}: ${currentLevel.name}. Reach the pond!`;
+  }
+
+  function completeLevel() {
+    if (state !== 'playing') return;
+
+    elapsed = (performance.now() - startTime) / 1000;
+    timerEl.textContent = `${elapsed.toFixed(1)}s`;
+    const finishedLevel = currentLevelIndex + 1;
+    const isFinal = currentLevelIndex === LEVELS.length - 1;
+
+    if (isFinal) {
+      state = 'won';
+      statusEl.textContent = `All ${LEVELS.length} levels cleared! Final level time: ${elapsed.toFixed(1)}s.`;
+      statusEl.className = 'status win';
+      overlayTitle.textContent = 'You beat Traffic Jam!';
+      overlayMessage.textContent = `All ${LEVELS.length} levels cleared. Final level time: ${elapsed.toFixed(1)} seconds.`;
+      overlayActionButton.textContent = 'Play again';
+    } else {
+      state = 'levelComplete';
+      const next = LEVELS[currentLevelIndex + 1];
+      statusEl.textContent = `Level ${finishedLevel} cleared in ${elapsed.toFixed(1)}s!`;
+      statusEl.className = 'status win';
+      overlayTitle.textContent = `Level ${finishedLevel} complete!`;
+      overlayMessage.textContent = `You reached the pond in ${elapsed.toFixed(1)} seconds. Next: Level ${finishedLevel + 1}, ${next.name}.`;
+      overlayActionButton.textContent = 'Next level';
+    }
+
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+    overlayActionButton.focus({ preventScroll: true });
+  }
+
+  function failLevel(reason) {
+    if (state !== 'playing') return;
+
+    state = 'lost';
+    elapsed = (performance.now() - startTime) / 1000;
+    timerEl.textContent = `${elapsed.toFixed(1)}s`;
+
+    if (reason === 'water') {
+      statusEl.textContent = `You splashed into the water after ${elapsed.toFixed(1)}s. Retry the level!`;
+      overlayTitle.textContent = 'Splash!';
+      overlayMessage.textContent = 'You landed in the water. Ride the moving lily pads to stay dry.';
+    } else if (reason === 'hawk') {
+      statusEl.textContent = `The hawk caught you after ${elapsed.toFixed(1)}s. Keep moving next time!`;
+      overlayTitle.textContent = 'Hawk attack!';
+      overlayMessage.textContent = 'You stayed still too long. Keep hopping to keep the hawk away.';
+    } else {
+      statusEl.textContent = `A car hit you after ${elapsed.toFixed(1)}s. Retry the level!`;
+      overlayTitle.textContent = 'A car got you!';
+      overlayMessage.textContent = 'Traffic wins this round. Watch for a gap and try again.';
+    }
+
+    statusEl.className = 'status lose';
+    overlayActionButton.textContent = 'Retry level';
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+    overlayActionButton.focus({ preventScroll: true });
+  }
+
+  function moveFrog(dx, dy) {
+    if (state !== 'playing') return;
+
+    playHop();
+
+    frog.x = clamp(frog.x + dx, 22, WIDTH - 22);
+    frog.y = clamp(frog.y + dy, 60, START_Y);
+    collectCoins();
+
+    if (frog.y < POND_HEIGHT) {
+      completeLevel();
+      return;
+    }
+
+    const rowIndex = getRowIndex(frog.y);
+    if (rowIndex !== -1 && currentLevel.rows[rowIndex].type === 'water') {
+      if (!findSupportingPlatform(rowIndex, frog.x)) {
+        failLevel('water');
+        return;
+      }
+    }
+
+    checkCarCollision();
+  }
+
+  function collectCoins() {
+    if (state !== 'playing') return;
+
+    for (const coin of coins) {
+      if (coin.collected) continue;
+      if (Math.hypot(frog.x - coin.x, frog.y - coin.y) < 24) {
+        coin.collected = true;
+        coinBalance += 1;
+        saveProgress();
+        updateCoinUi();
+      }
+    }
+  }
+
+  function checkCarCollision() {
+    if (state !== 'playing') return;
+
+    const half = FROG_HIT_SIZE / 2;
+    const left = frog.x - half;
+    const right = frog.x + half;
+    const top = frog.y - half;
+    const bottom = frog.y + half;
+
+    for (const car of cars) {
+      if (
+        left < car.x + car.w &&
+        right > car.x &&
+        top < car.y + car.h &&
+        bottom > car.y
+      ) {
+        failLevel('car');
+        return;
+      }
+    }
+  }
+
+  function registerActivity() {
+    idleTime = 0;
+    if (hawk.phase === 'warning') {
+      hawk.phase = 'idle';
+      hawk.timer = 0;
+      statusEl.textContent = 'Good move. Keep hopping!';
+    }
+  }
+
+  function updateCars(dt) {
+    for (const car of cars) {
+      car.x += car.speed * car.dir * dt;
+
+      if (car.dir === 1 && car.x > WIDTH + 20) {
+        car.x = -car.w - 20;
+      } else if (car.dir === -1 && car.x + car.w < -20) {
+        car.x = WIDTH + 20;
+      }
+    }
+  }
+
+  function updatePlatformsAndRider(dt) {
+    if (state !== 'playing') return;
+
+    const rowIndex = getRowIndex(frog.y);
+    let rider = null;
+
+    if (rowIndex !== -1 && currentLevel.rows[rowIndex].type === 'water') {
+      rider = findSupportingPlatform(rowIndex, frog.x);
+      if (!rider) {
+        failLevel('water');
+        return;
+      }
+    }
+
+    for (const platform of platforms) {
+      const oldX = platform.x;
+      platform.x += platform.speed * platform.dir * dt;
+
+      if (platform.x < platform.minX) {
+        platform.x = platform.minX;
+        platform.dir = 1;
+      } else if (platform.x > platform.maxX) {
+        platform.x = platform.maxX;
+        platform.dir = -1;
+      }
+
+      platform.dx = platform.x - oldX;
+    }
+
+    if (rider) {
+      frog.x = clamp(frog.x + rider.dx, 22, WIDTH - 22);
+      if (!findSupportingPlatform(rowIndex, frog.x)) {
+        failLevel('water');
+        return;
+      }
+      collectCoins();
+      registerActivity();
+    }
+  }
+
+  function beginHawkWarning() {
+    hawk.phase = 'warning';
+    hawk.timer = 0;
+    hawk.x = WIDTH - 78;
+    hawk.y = 46;
+    hawk.targetX = frog.x;
+    hawk.targetY = frog.y;
+    statusEl.textContent = 'Hawk incoming! Move!';
+  }
+
+  function updateHawk(dt) {
+    if (state !== 'playing') return;
+
+    if (hawk.phase === 'idle') {
+      idleTime += dt;
+      if (idleTime >= currentLevel.hawkDelay) beginHawkWarning();
+      return;
+    }
+
+    if (hawk.phase === 'warning') {
+      hawk.timer += dt;
+      hawk.x = WIDTH - 78;
+      hawk.y = 46 + Math.sin(hawk.timer * 9) * 5;
+      if (hawk.timer >= HAWK_WARNING_TIME) {
+        hawk.phase = 'diving';
+        hawk.timer = 0;
+        hawk.startX = hawk.x;
+        hawk.startY = hawk.y;
+        playHawkScreech();
+      }
+      return;
+    }
+
+    if (hawk.phase === 'diving') {
+      hawk.timer += dt;
+      const t = Math.min(1, hawk.timer / HAWK_DIVE_TIME);
+      const eased = t * t;
+      hawk.x = hawk.startX + (hawk.targetX - hawk.startX) * eased;
+      hawk.y = hawk.startY + (hawk.targetY - hawk.startY) * eased - Math.sin(t * Math.PI) * 24;
+
+      if (t >= 1) {
+        const distance = Math.hypot(frog.x - hawk.targetX, frog.y - hawk.targetY);
+        if (distance < 34) {
+          failLevel('hawk');
+          return;
+        }
+
+        hawk.phase = 'retreating';
+        hawk.timer = 0;
+        hawk.startX = hawk.x;
+        hawk.startY = hawk.y;
+        idleTime = 0;
+        statusEl.textContent = 'The hawk missed! Keep moving.';
+      }
+      return;
+    }
+
+    if (hawk.phase === 'retreating') {
+      hawk.timer += dt;
+      const t = Math.min(1, hawk.timer / HAWK_RETREAT_TIME);
+      const eased = 1 - (1 - t) * (1 - t);
+      hawk.x = hawk.startX + (WIDTH - 78 - hawk.startX) * eased;
+      hawk.y = hawk.startY + (46 - hawk.startY) * eased;
+      if (t >= 1) {
+        hawk.phase = 'idle';
+        hawk.timer = 0;
+        idleTime = 0;
+      }
+    }
+  }
+
+  let audioCtx = null;
+  let musicPlaying = false;
+  let musicTimer = null;
+  let musicBus = null;
+  let effectsBus = null;
+  let currentMusicKey = null;
+  let audioUnlocked = false;
+  let musicMuted = false;
+  let effectsMuted = false;
+  let musicGeneration = 0;
+  const activeMusicNodes = new Set();
+  const activeEffectNodes = new Set();
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function ensureMusicBus() {
+    if (!audioCtx) return null;
+    if (!musicBus) {
+      musicBus = audioCtx.createGain();
+      musicBus.gain.value = 0.5;
+      musicBus.connect(audioCtx.destination);
+    }
+    return musicBus;
+  }
+
+  function ensureEffectsBus() {
+    if (!audioCtx) return null;
+    if (!effectsBus) {
+      effectsBus = audioCtx.createGain();
+      effectsBus.gain.value = 0.9;
+      effectsBus.connect(audioCtx.destination);
+    }
+    return effectsBus;
+  }
+
+  function midiToFrequency(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function trackNode(set, source, nodes) {
+    const entry = { source, nodes };
+    set.add(entry);
+    source.addEventListener('ended', () => {
+      set.delete(entry);
+      for (const node of [source, ...nodes]) {
+        try { node.disconnect(); } catch (_) {}
+      }
+    });
+  }
+
+  function silenceNodes(set) {
+    for (const entry of set) {
+      try { entry.source.stop(); } catch (_) {}
+      for (const node of [entry.source, ...entry.nodes]) {
+        try { node.disconnect(); } catch (_) {}
+      }
+    }
+    set.clear();
+  }
+
+  function scheduleTone(start, duration, frequency, type, volume) {
+    if (!audioCtx) return;
+    const bus = ensureMusicBus();
+    if (!bus) return;
+
+    const oscillator = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const attack = Math.min(0.02, duration * 0.25);
+    const release = Math.min(0.09, duration * 0.35);
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + attack);
+    gain.gain.setValueAtTime(volume, Math.max(start + attack, start + duration - release));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    oscillator.connect(gain);
+    gain.connect(bus);
+    trackNode(activeMusicNodes, oscillator, [gain]);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.02);
+  }
+
+  function scheduleMusicLoop(startTime, generation) {
+    if (!audioCtx || !musicPlaying || generation !== musicGeneration) return;
+
+    const track = MUSIC_TRACKS[currentMusicKey];
+    if (!track) return;
+
+    const tickSeconds = track.beat / MUSIC_TICKS_PER_BEAT;
+
+    for (const note of track.melody) {
+      scheduleTone(
+        startTime + note[0] * tickSeconds,
+        note[1] * tickSeconds * 0.92,
+        midiToFrequency(note[2]),
+        'triangle',
+        0.075
+      );
+    }
+
+    for (const note of track.bass) {
+      scheduleTone(
+        startTime + note[0] * tickSeconds,
+        note[1] * tickSeconds * 0.85,
+        midiToFrequency(note[2]),
+        'sine',
+        0.11
+      );
+    }
+
+    const loopSeconds = track.loopTicks * tickSeconds;
+    const scheduledKey = currentMusicKey;
+    const scheduledGeneration = generation;
+    musicTimer = window.setTimeout(() => {
+      if (!audioCtx || !musicPlaying || scheduledKey !== currentMusicKey || scheduledGeneration !== musicGeneration) return;
+      const nextStart = startTime + loopSeconds;
+      scheduleMusicLoop(nextStart < audioCtx.currentTime ? audioCtx.currentTime + 0.1 : nextStart, scheduledGeneration);
+    }, Math.max(250, (loopSeconds - 0.15) * 1000));
+  }
+
+  function startMusic() {
+    if (musicMuted || !ensureAudio()) return;
+
+    const nextKey = state === 'home' ? 'charleston' : LEVEL_MUSIC[currentLevelIndex];
+    if (musicPlaying && currentMusicKey === nextKey) return;
+
+    stopMusic();
+    if (!ensureMusicBus()) return;
+
+    currentMusicKey = nextKey;
+    musicPlaying = true;
+    scheduleMusicLoop(audioCtx.currentTime + 0.1, musicGeneration);
+  }
+
+  function stopMusic() {
+    musicPlaying = false;
+    musicGeneration++;
+
+    if (musicTimer !== null) {
+      window.clearTimeout(musicTimer);
+      musicTimer = null;
+    }
+
+    silenceNodes(activeMusicNodes);
+
+    if (musicBus) {
+      try { musicBus.disconnect(); } catch (_) {}
+      musicBus = null;
+    }
+  }
+
+  function stopEffects() {
+    silenceNodes(activeEffectNodes);
+
+    if (effectsBus) {
+      try { effectsBus.disconnect(); } catch (_) {}
+      effectsBus = null;
+    }
+  }
+
+  function playHop() {
+    if (effectsMuted || !ensureAudio()) return;
+    const bus = ensureEffectsBus();
+    if (!bus) return;
+
+    const start = audioCtx.currentTime;
+    const oscillator = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(300, start);
+    oscillator.frequency.exponentialRampToValueAtTime(760, start + 0.05);
+    oscillator.frequency.exponentialRampToValueAtTime(420, start + 0.12);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+
+    oscillator.connect(gain);
+    gain.connect(bus);
+    trackNode(activeEffectNodes, oscillator, [gain]);
+    oscillator.start(start);
+    oscillator.stop(start + 0.16);
+  }
+
+  function playHawkScreech() {
+    if (effectsMuted || !ensureAudio()) return;
+    const bus = ensureEffectsBus();
+    if (!bus) return;
+
+    const start = audioCtx.currentTime;
+    const master = audioCtx.createGain();
+    master.gain.setValueAtTime(0.0001, start);
+    master.gain.exponentialRampToValueAtTime(0.16, start + 0.02);
+    master.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+    master.connect(bus);
+
+    const oscillator = audioCtx.createOscillator();
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(1900, start);
+    oscillator.frequency.exponentialRampToValueAtTime(520, start + 0.55);
+
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(26, start);
+    lfo.frequency.linearRampToValueAtTime(14, start + 0.55);
+    lfoGain.gain.value = 140;
+    lfo.connect(lfoGain);
+    lfoGain.connect(oscillator.frequency);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1800, start);
+    filter.frequency.exponentialRampToValueAtTime(800, start + 0.55);
+    filter.Q.value = 0.9;
+
+    oscillator.connect(filter);
+    filter.connect(master);
+    trackNode(activeEffectNodes, oscillator, [filter, master]);
+    trackNode(activeEffectNodes, lfo, [lfoGain]);
+    oscillator.start(start);
+    lfo.start(start);
+    oscillator.stop(start + 0.62);
+    lfo.stop(start + 0.62);
+  }
+
+  function resumeMusicIfNeeded() {
+    if (musicMuted) return;
+
+    startMusic();
+  }
+
+  function updateSoundUi() {
+    const allMuted = musicMuted && effectsMuted;
+
+    soundButton.textContent = allMuted ? 'Sound off' : musicMuted ? 'Music off' : 'Sound';
+    soundButton.setAttribute('aria-label', `Sound settings, ${allMuted ? 'all sound off' : musicMuted ? 'music off' : 'all sound on'}`);
+    soundButton.setAttribute('aria-expanded', soundMenu.hidden ? 'false' : 'true');
+
+    soundStatus.textContent = allMuted
+      ? 'All sound is off.'
+      : musicMuted
+        ? 'Music is off. Sound effects are still on.'
+        : 'All sound is on.';
+
+    soundAllButton.textContent = allMuted ? 'Turn all sound on' : 'Turn all sound off';
+    soundMusicButton.hidden = allMuted;
+    soundMusicButton.textContent = musicMuted ? 'Turn music on' : 'Turn music only off';
+  }
+
+  function openSoundMenu() {
+    updateSoundUi();
+    soundMenu.hidden = false;
+    soundButton.setAttribute('aria-expanded', 'true');
+
+    if (state === 'playing') {
+      soundPaused = true;
+      soundPauseStarted = performance.now();
+    }
+
+    soundAllButton.focus({ preventScroll: true });
+  }
+
+  function closeSoundMenu() {
+    if (soundMenu.hidden) return;
+
+    if (soundPaused && state === 'playing') {
+      startTime += performance.now() - soundPauseStarted;
+    }
+    soundPaused = false;
+
+    soundMenu.hidden = true;
+    soundButton.setAttribute('aria-expanded', 'false');
+    soundButton.focus({ preventScroll: true });
+  }
+
+  function fillRoundedRect(x, y, w, h, radius) {
+    const r = Math.min(radius, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawBackground() {
+    ctx.fillStyle = '#68bb60';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const water = ctx.createLinearGradient(0, 0, 0, POND_HEIGHT);
+    water.addColorStop(0, '#2b8bcf');
+    water.addColorStop(1, '#5ab9e8');
+    ctx.fillStyle = water;
+    ctx.fillRect(0, 0, WIDTH, POND_HEIGHT);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 2;
+    const ripples = [
+      [120, 72, 40],
+      [310, 34, 32],
+      [520, 72, 38],
+      [705, 34, 30]
+    ];
+    for (const [x, y, radius] of ripples) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius, 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    drawLilyPad(90, 60, 32);
+    drawLilyPad(660, 62, 27);
+    drawLilyPad(590, 28, 21);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.font = '800 17px "Trebuchet MS", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('POND', WIDTH / 2, 30);
+
+    currentLevel.rows.forEach((row, rowIndex) => {
+      const top = ROAD_TOP + rowIndex * LANE_HEIGHT;
+
+      if (row.type === 'road') {
+        ctx.fillStyle = rowIndex % 2 === 0 ? '#424851' : '#474d56';
+        ctx.fillRect(0, top, WIDTH, LANE_HEIGHT);
+      } else {
+        const rowWater = ctx.createLinearGradient(0, top, 0, top + LANE_HEIGHT);
+        rowWater.addColorStop(0, '#3b9bd3');
+        rowWater.addColorStop(1, '#68c2e9');
+        ctx.fillStyle = rowWater;
+        ctx.fillRect(0, top, WIDTH, LANE_HEIGHT);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i += 1) {
+          const x = 70 + i * 205 + (rowIndex % 2) * 35;
+          const y = top + 24 + (i % 2) * 28;
+          ctx.beginPath();
+          ctx.ellipse(x, y, 28, 5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(20, 80, 60, 0.25)';
+        ctx.fillRect(0, top, WIDTH, 3);
+        ctx.fillRect(0, top + LANE_HEIGHT - 3, WIDTH, 3);
+      }
+    });
+
+    ctx.strokeStyle = '#f0cb4c';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, ROAD_TOP + 2);
+    ctx.lineTo(WIDTH, ROAD_TOP + 2);
+    ctx.moveTo(0, ROAD_BOTTOM - 2);
+    ctx.lineTo(WIDTH, ROAD_BOTTOM - 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([26, 20]);
+    for (let i = 1; i < currentLevel.rows.length; i += 1) {
+      const y = ROAD_TOP + i * LANE_HEIGHT;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(WIDTH, y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#6fc266';
+    ctx.fillRect(0, ROAD_BOTTOM, WIDTH, HEIGHT - ROAD_BOTTOM);
+    ctx.fillStyle = 'rgba(25, 80, 32, 0.2)';
+    ctx.fillRect(0, ROAD_BOTTOM, WIDTH, 8);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.font = '800 16px "Trebuchet MS", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('START', WIDTH / 2, 578);
+  }
+
+  function drawLilyPad(x, y, radius) {
+    ctx.fillStyle = '#3ba34f';
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd1e2';
+    ctx.beginPath();
+    ctx.arc(x + radius * 0.28, y - radius * 0.08, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawPlatform(platform) {
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(4, 50, 40, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(platform.x + 4, platform.y + 9, platform.w / 2, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#2a8142';
+    ctx.beginPath();
+    ctx.ellipse(platform.x, platform.y + 4, platform.w / 2, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#57c96b';
+    ctx.beginPath();
+    ctx.ellipse(platform.x, platform.y, platform.w / 2 - 3, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(platform.x - platform.w / 2 + 12, platform.y);
+    ctx.lineTo(platform.x + platform.w / 2 - 12, platform.y);
+    ctx.stroke();
+
+    if (platform.flower) {
+      ctx.fillStyle = '#ffe4ef';
+      ctx.beginPath();
+      ctx.arc(platform.x + platform.w * 0.25, platform.y - 6, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f3bd3d';
+      ctx.beginPath();
+      ctx.arc(platform.x + platform.w * 0.25, platform.y - 6, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawHawk(x, y, flap) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = '#70432b';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-24, -20 - flap * 7, -44, 0);
+    ctx.quadraticCurveTo(-22, 7, 0, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(24, -20 - flap * 7, 44, 0);
+    ctx.quadraticCurveTo(22, 7, 0, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#a56a3f';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 13, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#c48a58';
+    ctx.beginPath();
+    ctx.arc(0, -17, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1b2414';
+    ctx.beginPath();
+    ctx.arc(-4, -19, 2.2, 0, Math.PI * 2);
+    ctx.arc(4, -19, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f0b33e';
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(-5, -6);
+    ctx.lineTo(5, -6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#70432b';
+    ctx.beginPath();
+    ctx.moveTo(-7, 16);
+    ctx.lineTo(0, 30);
+    ctx.lineTo(7, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawHawkWarning() {
+    const pulse = 1 + Math.sin(performance.now() / 110) * 0.08;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(175, 35, 35, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.ellipse(frog.x, frog.y, 34 * pulse, 25 * pulse, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#b52d2d';
+    ctx.font = '800 24px "Trebuchet MS", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', frog.x, frog.y - 43);
+    ctx.restore();
+  }
+
+  function drawCar(car) {
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    fillRoundedRect(car.x + 4, car.y + 5, car.w, car.h, 9);
+
+    ctx.fillStyle = '#1e242b';
+    fillRoundedRect(car.x + 14, car.y - 3, 22, 8, 3);
+    fillRoundedRect(car.x + car.w - 36, car.y - 3, 22, 8, 3);
+    fillRoundedRect(car.x + 14, car.y + car.h - 4, 22, 8, 3);
+    fillRoundedRect(car.x + car.w - 36, car.y + car.h - 4, 22, 8, 3);
+
+    ctx.fillStyle = car.color;
+    fillRoundedRect(car.x, car.y, car.w, car.h, 9);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    fillRoundedRect(car.x + 6, car.y + 4, car.w - 12, 5, 2.5);
+
+    ctx.fillStyle = '#dff4ff';
+    fillRoundedRect(car.x + car.w * 0.18, car.y + 7, car.w * 0.27, car.h - 14, 4);
+    fillRoundedRect(car.x + car.w * 0.53, car.y + 7, car.w * 0.27, car.h - 14, 4);
+
+    const frontX = car.dir === 1 ? car.x + car.w - 7 : car.x + 2;
+    const backX = car.dir === 1 ? car.x + 2 : car.x + car.w - 7;
+
+    ctx.fillStyle = '#fff3a1';
+    fillRoundedRect(frontX, car.y + 6, 5, 8, 2);
+    fillRoundedRect(frontX, car.y + car.h - 14, 5, 8, 2);
+
+    ctx.fillStyle = '#d54a4a';
+    fillRoundedRect(backX, car.y + 6, 4, 7, 2);
+    fillRoundedRect(backX, car.y + car.h - 13, 4, 7, 2);
+
+    ctx.restore();
+  }
+
+  function drawFrog() {
+    const x = frog.x;
+    const y = frog.y;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 15, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#3f8d2e';
+    ctx.beginPath();
+    ctx.ellipse(x - 15, y + 8, 10, 7, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x + 15, y + 8, 10, 7, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#73cf52';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 18, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ace980';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 10, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x - 8, y - 12, 6, 0, Math.PI * 2);
+    ctx.arc(x + 8, y - 12, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#14240e';
+    ctx.beginPath();
+    ctx.arc(x - 8, y - 13, 3, 0, Math.PI * 2);
+    ctx.arc(x + 8, y - 13, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#2d5e1d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y + 3, 8, 0.18 * Math.PI, 0.82 * Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawCoin(coin) {
+    const wobble = 0.65 + Math.abs(Math.sin(performance.now() / 320 + coin.x)) * 0.35;
+
+    ctx.save();
+    ctx.translate(coin.x, coin.y);
+    ctx.scale(wobble, 1);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, 11, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f2c14e';
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#b77a16';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath();
+    ctx.arc(-3, -3, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawCoins() {
+    for (const coin of coins) {
+      if (!coin.collected) drawCoin(coin);
+    }
+  }
+
+  function drawChicken() {
+    const x = frog.x;
+    const y = frog.y;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 15, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f7f2e4';
+    ctx.beginPath();
+    ctx.ellipse(x - 15, y - 2, 10, 12, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x - 18, y - 9, 7, 9, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fffdf5';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, 18, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e9e2cf';
+    ctx.beginPath();
+    ctx.ellipse(x - 5, y + 4, 9, 7, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fffdf5';
+    ctx.beginPath();
+    ctx.arc(x + 10, y - 10, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e04b4b';
+    ctx.beginPath();
+    ctx.arc(x + 5, y - 20, 3.2, 0, Math.PI * 2);
+    ctx.arc(x + 10, y - 22, 3.5, 0, Math.PI * 2);
+    ctx.arc(x + 15, y - 20, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f0a32e';
+    ctx.beginPath();
+    ctx.moveTo(x + 19, y - 10);
+    ctx.lineTo(x + 28, y - 7);
+    ctx.lineTo(x + 19, y - 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#222222';
+    ctx.beginPath();
+    ctx.arc(x + 13, y - 12, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#e08b2c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y + 17);
+    ctx.lineTo(x - 4, y + 23);
+    ctx.moveTo(x + 6, y + 17);
+    ctx.lineTo(x + 6, y + 23);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawDuck() {
+    const x = frog.x;
+    const y = frog.y;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 15, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f4c542';
+    ctx.beginPath();
+    ctx.moveTo(x - 16, y + 1);
+    ctx.lineTo(x - 27, y - 8);
+    ctx.lineTo(x - 22, y + 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd75e';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 3, 18, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e8b93d';
+    ctx.beginPath();
+    ctx.ellipse(x - 5, y + 5, 9, 6, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd75e';
+    ctx.beginPath();
+    ctx.arc(x + 10, y - 9, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f08a24';
+    ctx.beginPath();
+    ctx.ellipse(x + 20, y - 7, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#222222';
+    ctx.beginPath();
+    ctx.arc(x + 13, y - 11, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#e08b2c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y + 17);
+    ctx.lineTo(x - 3, y + 23);
+    ctx.moveTo(x + 6, y + 17);
+    ctx.lineTo(x + 6, y + 23);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawCat() {
+    const x = frog.x;
+    const y = frog.y;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 15, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#d98a3c';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 13, y + 9);
+    ctx.quadraticCurveTo(x - 30, y + 8, x - 27, y - 6);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e89b4a';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 17, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f1ad61';
+    ctx.beginPath();
+    ctx.arc(x + 6, y - 10, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e89b4a';
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y - 17);
+    ctx.lineTo(x - 1, y - 28);
+    ctx.lineTo(x + 6, y - 19);
+    ctx.closePath();
+    ctx.moveTo(x + 9, y - 19);
+    ctx.lineTo(x + 16, y - 28);
+    ctx.lineTo(x + 16, y - 16);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#5b8f3a';
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y - 11, 3, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 12, y - 11, 3, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#222222';
+    ctx.beginPath();
+    ctx.arc(x + 2, y - 11, 1.3, 0, Math.PI * 2);
+    ctx.arc(x + 12, y - 11, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#d76f76';
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y - 4);
+    ctx.lineTo(x + 9, y - 4);
+    ctx.lineTo(x + 7, y - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(60, 40, 20, 0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 3, y);
+    ctx.lineTo(x - 9, y - 3);
+    ctx.moveTo(x + 3, y + 3);
+    ctx.lineTo(x - 9, y + 5);
+    ctx.moveTo(x + 11, y);
+    ctx.lineTo(x + 23, y - 3);
+    ctx.moveTo(x + 11, y + 3);
+    ctx.lineTo(x + 23, y + 5);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    if (selectedSkin === 'chicken') drawChicken();
+    else if (selectedSkin === 'duck') drawDuck();
+    else if (selectedSkin === 'cat') drawCat();
+    else drawFrog();
+  }
+
+  function draw() {
+    drawBackground();
+
+    for (const platform of platforms) {
+      drawPlatform(platform);
+    }
+
+    for (const car of cars) {
+      drawCar(car);
+    }
+
+    drawCoins();
+    drawPlayer();
+
+    if (hawk.phase === 'warning') {
+      drawHawkWarning();
+    }
+
+    if (hawk.phase !== 'idle') {
+      const flap = Math.sin(performance.now() / 110);
+      drawHawk(hawk.x, hawk.y, flap);
+    }
+  }
+
+  function gameLoop(now) {
+    const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+    lastFrameTime = now;
+
+    if (state === 'playing' && !soundPaused) {
+      elapsed = (performance.now() - startTime) / 1000;
+      timerEl.textContent = `${elapsed.toFixed(1)}s`;
+      updateCars(dt);
+      updatePlatformsAndRider(dt);
+
+      if (state === 'playing') {
+        checkCarCollision();
+      }
+
+      if (state === 'playing') {
+        updateHawk(dt);
+      }
+    }
+
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+
+  const MOVES = {
+    arrowup: [0, -HOP_Y],
+    w: [0, -HOP_Y],
+    arrowdown: [0, HOP_Y],
+    s: [0, HOP_Y],
+    arrowleft: [-HOP_X, 0],
+    a: [-HOP_X, 0],
+    arrowright: [HOP_X, 0],
+    d: [HOP_X, 0]
+  };
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !soundMenu.hidden) {
+      event.preventDefault();
+      closeSoundMenu();
+      return;
+    }
+
+    if (!soundMenu.hidden) {
+      if (MOVES[event.key.toLowerCase()]) event.preventDefault();
+      return;
+    }
+
+    const move = MOVES[event.key.toLowerCase()];
+    if (!move) return;
+
+    event.preventDefault();
+    if (event.repeat) return;
+
+    if (state === 'home' || state === 'won' || state === 'lost' || state === 'levelComplete') return;
+
+    if (state === 'ready') {
+      startGame();
+    }
+
+    registerActivity();
+    moveFrog(move[0], move[1]);
+  });
+
+  function unlockAudio() {
+    audioUnlocked = true;
+    if (state === 'home') startMusic();
+  }
+
+  document.addEventListener('pointerdown', unlockAudio, true);
+  document.addEventListener('keydown', unlockAudio, true);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopMusic();
+      stopEffects();
+    } else if (audioUnlocked) {
+      resumeMusicIfNeeded();
+    }
+  });
+
+  restartButton.addEventListener('click', resetGame);
+  menuButton.addEventListener('click', showHome);
+
+  soundButton.addEventListener('click', () => {
+    if (soundMenu.hidden) {
+      openSoundMenu();
+    } else {
+      closeSoundMenu();
+    }
+  });
+
+  soundAllButton.addEventListener('click', () => {
+    if (musicMuted && effectsMuted) {
+      musicMuted = false;
+      effectsMuted = false;
+      resumeMusicIfNeeded();
+    } else {
+      musicMuted = true;
+      effectsMuted = true;
+      stopMusic();
+      stopEffects();
+    }
+
+    updateSoundUi();
+    soundAllButton.focus({ preventScroll: true });
+  });
+
+  soundMusicButton.addEventListener('click', () => {
+    if (musicMuted) {
+      musicMuted = false;
+      resumeMusicIfNeeded();
+    } else {
+      musicMuted = true;
+      stopMusic();
+    }
+
+    updateSoundUi();
+    if (soundMusicButton.hidden) soundAllButton.focus({ preventScroll: true });
+  });
+
+  soundCloseButton.addEventListener('click', closeSoundMenu);
+
+  soundMenu.addEventListener('click', (event) => {
+    if (event.target === soundMenu) closeSoundMenu();
+  });
+
+  homeStartButton.addEventListener('click', () => startLevel(0));
+
+  homeLevelsButton.addEventListener('click', () => {
+    const opening = levelSelect.hidden;
+    levelSelect.hidden = !opening;
+    homeLevelsButton.textContent = opening ? 'Hide levels' : 'Level Select';
+
+    if (opening) {
+      creditsPanel.hidden = true;
+      homeCreditsButton.textContent = 'Credits';
+      skinPanel.hidden = true;
+      homeSkinsButton.textContent = 'Skins';
+      const firstLevel = levelButtons.querySelector('button');
+      if (firstLevel) firstLevel.focus({ preventScroll: true });
+    }
+  });
+
+  homeSkinsButton.addEventListener('click', () => {
+    const opening = skinPanel.hidden;
+    skinPanel.hidden = !opening;
+    homeSkinsButton.textContent = opening ? 'Hide skins' : 'Skins';
+
+    if (opening) {
+      levelSelect.hidden = true;
+      homeLevelsButton.textContent = 'Level Select';
+      creditsPanel.hidden = true;
+      homeCreditsButton.textContent = 'Credits';
+      updateSkinUi();
+      const firstSkin = skinButtons.querySelector('button');
+      if (firstSkin) firstSkin.focus({ preventScroll: true });
+    }
+  });
+
+  homeCreditsButton.addEventListener('click', () => {
+    const opening = creditsPanel.hidden;
+    creditsPanel.hidden = !opening;
+    homeCreditsButton.textContent = opening ? 'Hide credits' : 'Credits';
+
+    if (opening) {
+      levelSelect.hidden = true;
+      homeLevelsButton.textContent = 'Level Select';
+      skinPanel.hidden = true;
+      homeSkinsButton.textContent = 'Skins';
+    }
+  });
+
+  overlayActionButton.addEventListener('click', () => {
+    if (state === 'levelComplete') {
+      nextLevel();
+    } else if (state === 'lost') {
+      retryLevel();
+    } else if (state === 'won') {
+      resetGame();
+    }
+  });
+
+  window.__trafficJamProgress = {
+    get coins() { return coinBalance; },
+    get skin() { return selectedSkin; },
+    get unlocked() { return unlockedSkins.slice(); },
+    get levelCoins() { return coins.map(coin => ({ x: coin.x, y: coin.y, collected: coin.collected })); }
+  };
+
+  window.__trafficJamAudio = {
+    get musicKey() { return currentMusicKey; },
+    get musicPlaying() { return musicPlaying; },
+    get musicMuted() { return musicMuted; },
+    get effectsMuted() { return effectsMuted; },
+    get activeMusicNodes() { return activeMusicNodes.size; },
+    get activeEffectNodes() { return activeEffectNodes.size; }
+  };
+
+  buildLevelButtons();
+  buildSkinButtons();
+  loadLevel(0, false);
+  showHome();
+  updateSoundUi();
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
